@@ -8,8 +8,8 @@ from ttp import TTPInstance
 from algorithms import random_search, greedy, evolutionary_algorithm, simulated_annealing
 from utils.log_to_csv import save_history_csv
 
-EA_COLUMNS = ["uruchomienie", "seed", "nr_pokolenia", "najlepsza_ocena", "srednia_ocen", "najgorsza_ocena"]
-SA_COLUMNS = ["uruchomienie", "seed", "iteracja", "biezaca_ocena", "najlepsza_ocena", "temperatura"]
+EA_COLUMNS = ["uruchomienie", "seed", "nr_pokolenia", "ffe", "najlepsza_ocena", "srednia_ocen", "najgorsza_ocena"]
+SA_COLUMNS = ["uruchomienie", "seed", "iteracja", "ffe", "biezaca_ocena", "najlepsza_ocena", "temperatura"]
 
 
 # wszystkie parametry eksperymentu
@@ -25,7 +25,7 @@ def default_params():
 def summary(name, values, elapsed, n_evals, instance_name):
     std = values.std(ddof=1)  # odchylenie z proby (dzielenie przez n-1)
     line = (f"{instance_name:<40} {name:<10} best={values.max():12.1f}  worst={values.min():12.1f}  "
-            f"avg={values.mean():12.1f}  std={std:10.1f}  [{n_evals} ocen, {elapsed:.3f} s]")
+            f"avg={values.mean():12.1f}  std={std:10.1f}  [{n_evals} FFE, {elapsed:.3f} s]")
     row = (instance_name, name, values.max(), values.min(), values.mean(), std, n_evals, elapsed)
     return row, line
 
@@ -69,7 +69,7 @@ def run_ea(inst, p):
             inst, rng, p["POP_SIZE"], p["GENERATIONS"], p["PX"], p["PM"], p["TOURNAMENT"],
             p["INIT_METHOD"], p["SELECTION_METHOD"], p["CROSSOVER_METHOD"], p["MUTATION_METHOD"])
         for gen, best, avg, worst in history:
-            history_rows.append((run, seed, gen, best, avg, worst))
+            history_rows.append((run, seed, gen, (gen + 1) * p["POP_SIZE"], best, avg, worst))
     return best_scores, n_evals, history_rows
 
 
@@ -85,7 +85,7 @@ def run_sa(inst, p):
             p["SA_ALPHA"], p["SA_BETA"])
         for it, current, best, temp in history:
             if it % p["SA_LOG_EVERY"] == 0 or it == len(history) - 1:
-                history_rows.append((run, seed, it, current, best, temp))
+                history_rows.append((run, seed, it, it + 2, current, best, temp))
     return best_scores, evals, history_rows
 
 

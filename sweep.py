@@ -85,6 +85,10 @@ EA_SWEEP = {
     "POP_GEN": [{"POP_SIZE": pop, "GENERATIONS": gen}
                 for pop, gen in [(20, 500), (50, 200), (100, 100), (200, 50), (500, 20)]],
 
+    # staly budzet FFE = pop_size x (gen + 1), rozny podzial, trzy budzety
+    "POP_GEN_FFE": [{"POP_SIZE": pop, "GENERATIONS": ffe // pop - 1}
+                    for ffe, pop in product([10000, 30000, 100000], [10, 20, 50, 100, 200, 400, 1000, 2000, 5000])],
+
     # siatki kombinacji
     # Pm x Tour x Px x krzyzowanie x podzial budzetu (turniej nie wiekszy niz populacja)
     "SIATKA": [{"PM": pm, "TOURNAMENT": tour, "PX": px, "CROSSOVER_METHOD": cx,

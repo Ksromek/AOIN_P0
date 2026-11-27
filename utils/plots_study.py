@@ -124,6 +124,22 @@ def plot_ea_pop_gen_budget(ea):
         save(fig, f"A5_pop_gen_staly_budzet_{short(inst)}")
 
 
+# EA: podzial stalego budzetu FFE na pop_size i gen, osobna linia dla kazdego budzetu
+def plot_ea_pop_gen_ffe(ea):
+    data = ea[ea["badanie"] == "POP_GEN_FFE"]
+    for inst in data["instancja"].unique():
+        d_inst = data[data["instancja"] == inst]
+        fig, ax = plt.subplots(figsize=(6.5, 4))
+        for color, (ffe, d) in zip(COLORS, d_inst.groupby("oceny")):
+            d = d.sort_values("pop_size")
+            band(ax, d["pop_size"], d["avg"], d["std"], color, f"{ffe:,} FFE".replace(",", " "))
+        log_ticks(ax, sorted(d_inst["pop_size"].unique()))
+        ax.set_xlabel("pop_size (gen = FFE / pop_size − 1)")
+        ax.set_ylabel(Y_LABEL)
+        ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3)
+        save(fig, f"A5_pop_gen_ffe_{short(inst)}")
+
+
 # EA: selekcja, krzyzowanie, mutacja i inicjalizacja - cztery panele obok siebie
 def plot_ea_categorical(ea):
     names = {"tournament": "turniej", "roulette": "ruletka", "ox": "OX", "pmx": "PMX", "cx": "CX",
@@ -264,7 +280,7 @@ def plot_budget(budget, table1):
         log_ticks(ax, [10_000, 30_000, 100_000])
         ax.set_xticklabels(["10k", "30k", "100k"])
         ax.ticklabel_format(axis="y", style="plain", useOffset=False)
-        ax.set_xlabel("liczba ocen")
+        ax.set_xlabel("liczba ocen (FFE)")
         ax.set_ylabel(Y_LABEL)
         ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, fontsize=8)
         save(fig, f"E1_budzet_{short(inst)}")
@@ -279,6 +295,7 @@ def main():
     plot_ea_param(ea, "TOUR", "tour", "Tour", 5, "A3_tour", log_x=True)
     plot_ea_pop_gen(ea)
     plot_ea_pop_gen_budget(ea)
+    plot_ea_pop_gen_ffe(ea)
     plot_ea_categorical(ea)
     plot_sa_params(sa)
 

@@ -69,12 +69,13 @@ def save(fig, name):
 def plot_ea_generations(path):
     df = load_history(path)
     mean = df.groupby("nr_pokolenia")[["najlepsza_ocena", "srednia_ocen", "najgorsza_ocena"]].mean()
+    ffe = (mean.index + 1) * df["pop_size"].iloc[0]
 
     fig, ax = plt.subplots()
-    ax.plot(mean.index, mean["najlepsza_ocena"], color=COLORS[0], label="best")
-    ax.plot(mean.index, mean["najgorsza_ocena"], color=COLORS[1], label="worst")
-    ax.plot(mean.index, mean["srednia_ocen"], color=COLORS[2], label="avg")
-    ax.set_xlabel("pokolenie")
+    ax.plot(ffe, mean["najlepsza_ocena"], color=COLORS[0], label="best")
+    ax.plot(ffe, mean["najgorsza_ocena"], color=COLORS[1], label="worst")
+    ax.plot(ffe, mean["srednia_ocen"], color=COLORS[2], label="avg")
+    ax.set_xlabel("liczba ocen (FFE)")
     ax.set_ylabel("ocena G(x, y)")
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3)  # nad wykresem, nie zaslania danych
     save(fig, path.stem)
@@ -108,20 +109,44 @@ def plot_sa(path):
     df = load_history(path)
     stats = df.groupby("iteracja")["najlepsza_ocena"].agg(["max", "mean", "min"])
     temp = df.groupby("iteracja")["temperatura"].mean()
+    ffe = stats.index + 2
 
     fig, (ax_value, ax_temp) = plt.subplots(2, 1, sharex=True, figsize=(9, 6),
                                             gridspec_kw={"height_ratios": [3, 1]})
-    ax_value.plot(stats.index, stats["max"], color=COLORS[0], label="najlepsze uruchomienie")
-    ax_value.plot(stats.index, stats["min"], color=COLORS[1], label="najgorsze uruchomienie")
-    ax_value.plot(stats.index, stats["mean"], color=COLORS[2], label="średnia z uruchomień")
+    ax_value.plot(ffe, stats["max"], color=COLORS[0], label="najlepsze uruchomienie")
+    ax_value.plot(ffe, stats["min"], color=COLORS[1], label="najgorsze uruchomienie")
+    ax_value.plot(ffe, stats["mean"], color=COLORS[2], label="średnia z uruchomień")
     ax_value.set_ylabel("ocena G(x, y)")
     ax_value.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3)  # nad wykresem, nie zaslania danych
 
-    ax_temp.plot(temp.index, temp.values, color=TEXT_SECONDARY)
-    ax_temp.set_xlabel("iteracja")
+    ax_temp.plot(ffe, temp.values, color=TEXT_SECONDARY)
+    ax_temp.set_xlabel("liczba ocen (FFE)")
     ax_temp.set_ylabel("temperatura")
 
     save(fig, path.stem)
+
+
+# EA, EA greedy i SA na wspolnej osi FFE: najlepsza dotad ocena, srednia z uruchomien
+def plot_comparison(inst):
+    fig, ax = plt.subplots()
+    for marker, color, label in [("_random_tour", COLORS[0], "EA"), ("_greedy_tour", COLORS[2], "EA greedy"),
+                                 ("_sa_", COLORS[1], "SA")]:
+        paths = sorted(RESULTS_DIR.glob(f"{inst}{marker}*.csv"))
+        if not paths:
+            continue
+        df = load_history(paths[0])
+        if is_ea(df):
+            df["najlepsza_dotad"] = df.groupby("uruchomienie")["najlepsza_ocena"].cummax()
+            curve = df.groupby("nr_pokolenia")["najlepsza_dotad"].mean()
+            ffe = (curve.index + 1) * df["pop_size"].iloc[0]
+        else:
+            curve = df.groupby("iteracja")["najlepsza_ocena"].mean()
+            ffe = curve.index + 2
+        ax.plot(ffe, curve.values, color=color, label=label)
+    ax.set_xlabel("liczba ocen (FFE)")
+    ax.set_ylabel("najlepsza dotąd ocena G(x, y)")
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3)
+    save(fig, f"{inst}_porownanie_ffe")
 
 
 def main():
@@ -138,6 +163,9 @@ def main():
             plot_ea_runs(path)
         else:
             plot_sa(path)
+
+    for inst in PLOT_INSTANCES:
+        plot_comparison(inst)
 
     print(f"Wykresy zapisane w {PLOTS_DIR}")
 
