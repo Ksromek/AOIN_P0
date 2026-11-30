@@ -21,6 +21,7 @@ INSTANCES = [
 # powtarzalnosc
 SEED = 2000
 N_RUNS = 10          # liczba uruchomien
+MAX_FFE = None       # limit ocen funkcji celu (FFE); None - stop po liczbie pokolen (EA) / temperaturze (SA)
 
 POP_SIZE = 50        # rozmiar populacji
 GENERATIONS = 200    # liczba pokolen

@@ -9,12 +9,12 @@ from algorithms import random_search, greedy, evolutionary_algorithm, simulated_
 from utils.log_to_csv import save_history_csv
 
 EA_COLUMNS = ["uruchomienie", "seed", "nr_pokolenia", "ffe", "najlepsza_ocena", "srednia_ocen", "najgorsza_ocena"]
-SA_COLUMNS = ["uruchomienie", "seed", "iteracja", "ffe", "biezaca_ocena", "najlepsza_ocena", "temperatura"]
+SA_COLUMNS = ["uruchomienie", "seed", "iteracja", "ffe", "bie   QASZ               zaca_ocena", "najlepsza_ocena", "temperatura"]
 
 
 # wszystkie parametry eksperymentu
 def default_params():
-    names = ["SEED", "N_RUNS",
+    names = ["SEED", "N_RUNS", "MAX_FFE",
              "POP_SIZE", "GENERATIONS", "PX", "PM", "TOURNAMENT",
              "INIT_METHOD", "SELECTION_METHOD", "CROSSOVER_METHOD", "MUTATION_METHOD",
              "SA_START_TEMP", "SA_MIN_TEMP", "SA_COOLING_SCHEMA", "SA_ALPHA", "SA_BETA", "SA_LOG_EVERY"]
@@ -67,7 +67,7 @@ def run_ea(inst, p):
         rng = np.random.default_rng(seed)
         _, best_scores[run], history, n_evals = evolutionary_algorithm(
             inst, rng, p["POP_SIZE"], p["GENERATIONS"], p["PX"], p["PM"], p["TOURNAMENT"],
-            p["INIT_METHOD"], p["SELECTION_METHOD"], p["CROSSOVER_METHOD"], p["MUTATION_METHOD"])
+            p["INIT_METHOD"], p["SELECTION_METHOD"], p["CROSSOVER_METHOD"], p["MUTATION_METHOD"], p["MAX_FFE"])
         for gen, best, avg, worst in history:
             history_rows.append((run, seed, gen, (gen + 1) * p["POP_SIZE"], best, avg, worst))
     return best_scores, n_evals, history_rows
@@ -82,7 +82,7 @@ def run_sa(inst, p):
         rng = np.random.default_rng(seed)
         _, best_scores[run], history, evals[run] = simulated_annealing(
             inst, rng, p["SA_START_TEMP"], p["SA_MIN_TEMP"], p["SA_COOLING_SCHEMA"],
-            p["SA_ALPHA"], p["SA_BETA"])
+            p["SA_ALPHA"], p["SA_BETA"], p["MAX_FFE"])
         for it, current, best, temp in history:
             if it % p["SA_LOG_EVERY"] == 0 or it == len(history) - 1:
                 history_rows.append((run, seed, it, it + 2, current, best, temp))
@@ -98,7 +98,7 @@ def run_method(path, method, p):
     instance_name = path.stem
 
     if method == "losowy":
-        n_random = p["POP_SIZE"] * p["GENERATIONS"]  # tyle ocen, ile EA (pokolenia x osobniki)
+        n_random = p["MAX_FFE"] or p["POP_SIZE"] * p["GENERATIONS"]  # tyle ocen, ile EA (pokolenia x osobniki)
         rng = np.random.default_rng(p["SEED"])
         t0 = time.perf_counter()
         _, _, values, _ = random_search(inst, n_random, rng)

@@ -21,7 +21,7 @@ def cool(temp, cooling_schema, alpha, beta):
     raise ValueError(f"Nieznany schemat chlodzenia: {cooling_schema}")
 
 
-def simulated_annealing(inst, rng, start_temp, min_temp, cooling_schema, alpha, beta):
+def simulated_annealing(inst, rng, start_temp, min_temp, cooling_schema, alpha, beta, max_ffe=None):
 
     if min_temp <= 0:
         raise ValueError("min_temp musi byc > 0")
@@ -39,8 +39,8 @@ def simulated_annealing(inst, rng, start_temp, min_temp, cooling_schema, alpha, 
     history = []
     it = 0
 
-    # stop: temperatura < min_temp
-    while temp > min_temp:
+    # stop: temperatura < min_temp albo limit FFE
+    while temp > min_temp and (max_ffe is None or len(history) + 1 < max_ffe):
         neighbour = make_neighbour(current, rng)
 
         neighbour_value, _ = evaluate_tour(inst, neighbour)

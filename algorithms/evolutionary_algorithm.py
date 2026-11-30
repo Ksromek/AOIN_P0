@@ -67,12 +67,13 @@ def mutate(child, mutation, pm, rng):
     raise ValueError(f"Nieznana mutacja: {mutation}")
 
 
-def evolutionary_algorithm(inst, rng, pop_size, generations, px, pm, tournament, init="random", selection="tournament", crossover="ox", mutation="inversion"):
+def evolutionary_algorithm(inst, rng, pop_size, generations, px, pm, tournament, init="random", selection="tournament", crossover="ox", mutation="inversion", max_ffe=None):
     n = inst.n_cities
 
     # pierwsza populacja i jej oceny
     population = init_population(inst, pop_size, init, rng)
     evals = evaluate_population(inst, population)
+    n_evals = pop_size
 
     best_index = np.argmax(evals)
     best_score = evals[best_index]
@@ -82,6 +83,8 @@ def evolutionary_algorithm(inst, rng, pop_size, generations, px, pm, tournament,
     history = [(0, evals.max(), evals.mean(), evals.min())]
 
     for gen in range(1, generations + 1):
+        if max_ffe is not None and n_evals + pop_size > max_ffe:
+            break
         new_population = []
 
         for _ in range(pop_size):
@@ -101,6 +104,7 @@ def evolutionary_algorithm(inst, rng, pop_size, generations, px, pm, tournament,
 
         population = new_population
         evals = evaluate_population(inst, population)
+        n_evals += pop_size
 
         best_index = np.argmax(evals)
         if evals[best_index] > best_score:
@@ -109,5 +113,4 @@ def evolutionary_algorithm(inst, rng, pop_size, generations, px, pm, tournament,
 
         history.append((gen, evals.max(), evals.mean(), evals.min()))
 
-    n_evals = pop_size * (generations + 1)
     return best_tour, best_score, history, n_evals
